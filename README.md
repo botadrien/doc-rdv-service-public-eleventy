@@ -18,18 +18,23 @@ Prérequis : Node.js ≥ 18.
 npm ci             # installe les dépendances
 npm start          # serveur de dev sur http://localhost:8080
 npm run build      # build de production dans _site/ (+ index de recherche Pagefind)
-npm test           # markdown-it-dsfr + aller-retour de sérialisation dsfr-editor + typecheck
+npm test           # markdown-it-dsfr + composants DSFR de l'éditeur (aller-retour md) + typecheck
 ```
 
 Le site est **monolingue (français)** et servi à la racine (pas de préfixe `/fr/`).
 
-## Édition du contenu (Sveltia CMS + dsfr-editor)
+## Édition du contenu (Sveltia CMS, richtext natif + markdown)
 
 Interface d'édition : `/admin/` — coquille **Sveltia CMS** (`@sveltia/cms`, ADR
-[`0003`](docs/adr/0003-sveltia-plutot-que-decap.md)) dans laquelle est enregistré
-le field type **`dsfr-editor`** (éditeur WYSIWYG BlockNote/DSFR). Pas de volet
-d'aperçu (`editor: { preview: false, second_pane: false }`) : l'éditeur colle au
-rendu final. Le bundle est construit par Vite depuis [`admin-src/`](admin-src/).
+[`0003`](docs/adr/0003-sveltia-plutot-que-decap.md)). Le corps des pages est édité
+avec le **widget `markdown` natif de Sveltia** : un éditeur WYSIWYG (Lexical)
+plein écran, sans volet d'aperçu (`editor: { preview: false, second_pane: false }`),
+mode « raw » (source markdown) disponible. Les composants DSFR (accordéon,
+encadré, alerte, mise en relief, citation) sont des editor components
+(`CMS.registerEditorComponent`, [`admin-src/editor-components.ts`](admin-src/editor-components.ts),
+ADR [`0004`](docs/adr/0004-richtext-natif-composants-md.md)) stockés en
+**markdown pur** (conteneurs `???` / `:::` rendus au build par Eleventy).
+Le bundle est construit par Vite depuis [`admin-src/`](admin-src/).
 
 Architecture et format de stockage : [`docs/cms-architecture.md`](docs/cms-architecture.md).
 
@@ -45,8 +50,9 @@ Architecture et format de stockage : [`docs/cms-architecture.md`](docs/cms-archi
   Le compte doit avoir un **accès write** au dépôt. Mise en place (GitHub App
   limitée à ce dépôt) : [`docs/cms-auth-github-app.md`](docs/cms-auth-github-app.md).
 
-Le contenu vit dans `content/<section>/<page>/index.md` (source JSON BlockNote +
-HTML pré-compilé) ; les images sont co-localisées dans `content/<section>/<page>/assets/`.
+Le contenu vit dans `content/<section>/<page>/index.md` (**markdown pur**,
+conteneurs DSFR `???` / `:::`) ; les images sont co-localisées dans
+`content/<section>/<page>/assets/`.
 
 ## Déploiement
 
@@ -72,8 +78,12 @@ Build avec `--pathprefix=/doc-rdv-service-public-eleventy/` (sous-chemin GitHub 
       [`0003`](docs/adr/0003-sveltia-plutot-que-decap.md), 8 déc. 2026) — le
       contournement npm Decap (`overrides` + `legacy-peer-deps` + `decap-server`)
       est supprimé
+- [x] édition du corps : field type BlockNote (`dsfr-editor`) → **widget richtext
+      natif + composants `registerEditorComponent`, stockage markdown pur** (ADR
+      [`0004`](docs/adr/0004-richtext-natif-composants-md.md), 8 déc. 2026) —
+      plus de double React dans le bundle admin
 - [ ] PR upstream à [`dsfr-editor`](https://github.com/botadrientronics/dsfr-editor)
-      (fixes `cleanup()`, option `headingIds`) — cf.
+      (fixes `cleanup()`, option `headingIds`) — paquet conservé hors bundle, cf.
       [`docs/vendoring-dsfr-editor.md`](docs/vendoring-dsfr-editor.md)
 - [x] corriger l'affichage des images — toutes servies depuis `content/.../assets/`
 

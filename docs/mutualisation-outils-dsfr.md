@@ -11,7 +11,7 @@ qui est spécifique à ce site, et pouvoir partager les briques génériques.
 | Bloc | Où | Nature | Portabilité |
 |---|---|---|---|
 | **Conteneurs Markdown DSFR** | `packages/markdown-it-dsfr/` | plugin **markdown-it** pur + `dsfr-content.css` | totale (11ty, Astro, VitePress, markdown-it nu) |
-| **Éditeur WYSIWYG DSFR** | `packages/dsfr-editor/` (vendoré, cf. [`vendoring-dsfr-editor.md`](vendoring-dsfr-editor.md)) | blocs BlockNote + `@codegouvfr/react-dsfr` | React ; upstream = [`botadrientronics/dsfr-editor`](https://github.com/botadrientronics/dsfr-editor) |
+| **Éditeur WYSIWYG DSFR** | `packages/dsfr-editor/` (vendoré, **hors bundle admin** depuis l'ADR 0004 — l'édition passe par le richtext natif de Sveltia + `registerEditorComponent`, cf. [`adr/0004`](adr/0004-richtext-natif-composants-md.md)) | blocs BlockNote + `@codegouvfr/react-dsfr` | React ; upstream = [`botadrientronics/dsfr-editor`](https://github.com/botadrientronics/dsfr-editor) |
 | **Thème Eleventy** | `_includes/**`, glu de `eleventy.config.js` | thème opinioné | Eleventy ; recoupe [`codegouvfr/eleventy-dsfr`](https://github.com/codegouvfr/eleventy-dsfr) |
 
 Rien n'est aujourd'hui spécifique à RDVSP : les conteneurs et blocs sont génériques.
@@ -22,12 +22,10 @@ Rien n'est aujourd'hui spécifique à RDVSP : les conteneurs et blocs sont gén�
 - Conteneurs : `:::info|success|warning|error`, `:::callout`, `:::highlight`,
   `:::quote`, `????accordionsgroup` / `???`, `::::steps`, `::::tiles`, + ancres de
   titres et `<table class="fr-table">`. Tests : `packages/markdown-it-dsfr/test/`.
-- **Depuis la bascule dsfr-editor**, ce plugin n'est **plus câblé sur le
-  rendu du corps de page** : seule la home (`content/index.md`, non migrée) le
-  déclenche encore via `amendLibrary("md", …)` dans `eleventy.config.js`. Une
-  fois la home migrée, `amendLibrary` disparaît et `markdown-it-dsfr` devient un
-  paquet purement autonome (son CSS `dsfr-content.css` reste servi pour le markup
-  `.steps` / `.tiles` figé dans les pages).
+- **Depuis l'ADR 0004**, ce plugin rend le corps de **toutes** les pages via
+  `amendLibrary("md", …)` dans `eleventy.config.js` — y compris celles éditées
+  dans le CMS Sveltia, dont les composants émettent exactement cette syntaxe
+  (`admin-src/editor-components.ts`).
 
 ## Écosystème
 

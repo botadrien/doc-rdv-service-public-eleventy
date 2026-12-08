@@ -1,121 +1,99 @@
-# Architecture du CMS — Sveltia + dsfr-editor
+# Architecture du CMS — Sveltia (richtext natif) + markdown DSFR
 
 > Statut : **en production** (bascule `1920f80`, 2026-09-09 ; coquille Decap →
-> **Sveltia CMS** le 2026-12-08, ADR `0003`).
-> Remplace `docs/apercu-cms-dsfr.md` (aperçu Sveltia, supprimé) et
-> `admin-src/SPIKE-NOTES.md` (journal de spike, supprimé).
+> **Sveltia CMS** le 2026-12-08, ADR `0003` ; édition du corps basculée sur le
+> **widget richtext natif + composants `registerEditorComponent`** le
+> 2026-12-08, ADR `0004`).
+> Cette page remplace l'ancienne description « Sveltia + field type dsfr-editor ».
 
-L'édition du contenu passe par **Sveltia CMS** (coquille, `@sveltia/cms`) dans
-lequel est enregistré le field type **`dsfr-editor`** (éditeur WYSIWYG BlockNote +
-`@codegouvfr/react-dsfr`). Le corps de chaque page est stocké en **source JSON
-BlockNote + HTML pré-compilé** ; Eleventy sert ce HTML verbatim.
+L'édition du contenu passe par **Sveltia CMS** (`@sveltia/cms`) servie sur
+`/admin/`. Le champ `body` de chaque page est le **widget `markdown` natif de
+Sveltia**, qui est un éditeur **richtext (Lexical) WYSIWYG** : avec
+`editor: { preview: false, second_pane: false }` il occupe tout l'écran (pas de
+volet d'aperçu, pas de panneau partagé) ; le mode « raw » (source markdown)
+reste disponible via le sélecteur de mode. Les composants DSFR (accordéon,
+encadré, alerte, mise en relief, citation) sont des **editor components**
+enregistrés via `CMS.registerEditorComponent` (`admin-src/editor-components.ts`)
+: éditables en boîte de champs dépliable dans l'éditeur, et sérialisés en
+**markdown pur** (`toBlock` / `pattern` / `fromBlock`).
 
-Décision de coquille : [`adr/0001`](adr/0001-remplacer-editeur-cms-par-decap-dsfr-editor.md)
-(Decap, sept. 2026) **remplacée par [`adr/0003`](adr/0003-sveltia-plutot-que-decap.md)**
-(Sveltia, déc. 2026 — `registerFieldType` avec composants React existe désormais).
-Décision « pas de fork » : [`adr/0002`](adr/0002-ne-pas-forker-decap.md) (toujours
-valable : on ne forke pas Sveltia).
+Décisions : coquille Sveltia (ADR [`0003`](adr/0003-sveltia-plutot-que-decap.md)),
+richtext natif + stockage markdown (ADR [`0004`](adr/0004-richtext-natif-composants-md.md)),
+« pas de fork » (ADR [`0002`](adr/0002-ne-pas-forker-decap.md)).
 
-## Les 4 couches et leur frontière
+## Les 2 couches et leur frontière
 
-### Couche 1 — `packages/dsfr-editor/` (bibliothèque WYSIWYG, vendorée)
+### Couche 1 — `admin-src/` (bundle admin, construit par Vite)
 
-Copie du dépôt [`botadrientronics/dsfr-editor`](https://github.com/botadrientronics/dsfr-editor),
-intégrée en `git subtree` — voir [`vendoring-dsfr-editor.md`](vendoring-dsfr-editor.md).
+**Possède :** la config Sveltia (`main.ts` — `CMS.registerEditorComponent(…)`
+puis `CMS.init({ config })` inline : collections, backend, `editor: { preview:
+false, second_pane: false }`) et les définitions des composants DSFR
+(`editor-components.ts` : `fields`, `pattern`, `fromBlock`, `toBlock`). Le CSS
+DSFR (`@gouvfr/dsfr`) est importé pour que le contenu de l'éditeur hérite des
+styles DSFR. **Plus d'éditeur React embarqué** : BlockNote / react-dsfr / le
+double React ont été retirés du bundle (ADR 0004).
 
-**Possède :** le schéma BlockNote (`src/schema.ts`), les blocs DSFR
-(`src/blocks/*` : encadré, alerte, accordéon, mise en relief, + `htmlEmbed`
-local), le slash menu (`src/slashMenu.tsx`), la modale de config de bloc
-(`src/blocks/blockConfig.tsx`), et **la** fonction qui transforme un document
-BlockNote en HTML DSFR publié (`src/publish/renderPublishedHtml.ts`).
+**Interface vers Sveltia :** l'API publique `registerEditorComponent`.
 
-**Ne sait rien de :** Sveltia, Eleventy, le format de corps de fichier, le marqueur
-`<!--dsfr-editor:source-->`, Nunjucks, `templateEngineOverride`, la convention de
-slug du site, la syntaxe historique `:::` / `???` / `{{ component }}`, `content/**`.
+**Interface vers le repo :** le format markdown de `content/**` (ci-dessous).
 
-**Interface exposée** (`src/index.ts`) : `useDsfrEditor`, `<DsfrEditor>`,
-`renderPublishedHtml(editor, blocks, { wrapInContainer })`, les types, `dsfrSchema`.
-
-### Couche 2 — `admin-src/` (colle Sveltia ⇄ dsfr-editor, spécifique au site)
-
-**Possède :** la config Sveltia (`main.tsx` — `CMS.registerFieldType("dsfr-editor", …)`
-puis `CMS.init({ config })` inline : collections, backend, `editor: { preview: false,
-second_pane: false }`), le contrôle custom (`DsfrEditorWidget.tsx` — monte
-`<DsfrEditor>` dans un **root React dédié** (Sveltia rend le contrôle avec son
-propre React embarqué `CMS.React` ; aucun hook côté contrôle, l'éditeur vit dans
-notre React isolé — cf. ADR 0003), sérialise le corps, injecte les `id` de titres),
-et **le contrat de sérialisation du corps de fichier** (`serialize.ts`).
-
-**Ne connaît de BlockNote que l'API publique de `dsfr-editor`.**
-Ni le rendu Eleventy, ni l'auth GitHub (déléguée au worker Cloudflare).
-
-**Interface vers Sveltia :** un field type `dsfr-editor` dont `value` / `onChange`
-= le corps de fichier verbatim (Sveltia ne le fait pas transiter par son
-sérialiseur markdown).
-
-**Interface vers le repo :** le format d'octets de `content/**/index.md` (ci-dessous)
-+ la clé frontmatter `templateEngineOverride: false` (champ caché de `PAGE_FIELDS`).
-
-### Couche 3 — site Eleventy
+### Couche 2 — site Eleventy
 
 **Possède :** frontmatter → page, layouts (`_includes/layouts/*`), le filtre
-`tableOfContents` (`fr-summary`), le transform `strip-dsfr-editor-source`, le
-passthrough du bundle admin.
+`tableOfContents` (`fr-summary`, les ancres de titres viennent de
+markdown-it-anchor), le rendu des conteneurs DSFR via
+`packages/markdown-it-dsfr` (`amendLibrary("md")`), le passthrough du bundle
+admin.
 
-**Repose sur le contrat :** une page dont le corps porte le marqueur déclare
-`templateEngineOverride: false` ; son corps est du HTML **contenu seul**
-(`wrapInContainer: false`) avec les `<h2 id>` déjà posés.
+**Ne sait rien de** Sveltia ni de Lexical : elle rend le markdown.
 
-**Ne sait rien de** BlockNote ni de la source JSON (il retire juste le commentaire).
-
-### Couche 4 — outillage hors-ligne (`scripts/`)
+### Outillage hors-ligne (`scripts/`)
 
 `scripts/migrate/` — import GitBook → Markdown (gelé, cf.
 [`reprise-migration-gitbook.md`](reprise-migration-gitbook.md)).
-`scripts/check-build.mjs` — filet de sécurité du format dsfr-editor (voir plus bas).
+`scripts/migrate-dsfr-editor-source-to-markdown.mjs` — migration one-shot de
+l'ancien format `<!--dsfr-editor:source-->` (ADR 0004, exécutée le 2026-12-08).
+`scripts/check-build.mjs` — filet de sécurité (voir plus bas).
 
 ## Format de corps de fichier
+
+Du **markdown pur**, avec les conteneurs DSFR de `packages/markdown-it-dsfr`
+(identiques au template officiel `codegouvfr/eleventy-dsfr`) :
 
 ```
 ---
 title: …
 layout: layouts/page.njk
-templateEngineOverride: false
 ---
-<!--dsfr-editor:source
-[ …arbre BlockNote JSON, indenté, `--` échappé en --… ]
--->
-<h2 id="…">…</h2><p>…</p>…
+## Titre de section
+
+Paragraphe avec **gras** et [un lien](https://…).
+
+??? Titre de l'accordéon
+Contenu *markdown* de la section.
+???
+
+:::info Titre optionnel de l'alerte
+Contenu.
+:::
 ```
 
-- La **source JSON** est la vérité : elle permet de rouvrir la page dans
-  l'éditeur sans perte. **Ne jamais éditer le HTML à la main** (dérive silencieuse).
-- Le **HTML** est ce que le navigateur a compilé pendant l'édition
-  (`renderPublishedHtml`, `wrapInContainer: false`). Pas de rendu au build.
-- `serialize.ts` garantit l'aller-retour `parseBody(buildBody(x)) === x`
-  (test : `admin-src/serialize.test.ts`). `--`, `-->`, `<!--` sont échappés pour
-  que le commentaire HTML reste valide et que `JSON.parse` relise à l'identique.
-- `templateEngineOverride: false` (Eleventy 2.x) = *raw passthrough* : ni
-  Nunjucks, ni markdown-it. Le frontmatter est quand même lu (`eleventyNavigation`,
-  `draft`, `permalink` de `content/content.11tydata.js`), le layout enveloppe.
-  C'est un **champ caché** de la config Sveltia (`admin-src/main.tsx`, `PAGE_FIELDS`),
-  écrit à la création comme à l'enregistrement.
-  ⚠️ Ne PAS le calculer en `eleventyComputed` : en Eleventy 2.x la fonction pose
-  toujours la clé, et la home (non concernée) perdrait ses `{{ component() }}`.
-- `eleventy.config.js` → transform `strip-dsfr-editor-source` : retire le
-  commentaire source du HTML publié (la source reste dans le `.md`, pas dans `_site/`).
-- Pourquoi `wrapInContainer: false` : `_includes/layouts/page.njk` fournit déjà
-  le conteneur, le `<h1>`, le fil d'Ariane, le `fr-summary` et le sidemenu ; le
-  corps est le contenu seul.
+- Un fichier = frontmatter YAML + corps markdown. Lisible, diffable, éditable
+  aussi en mode « raw » dans le CMS ou directement sur GitHub.
+- Les composants DSFR du CMS émettent exactement cette syntaxe (`toBlock`), et
+  `pattern` + `fromBlock` la relisent à l'ouverture de la page.
+- Eleventy rend le markdown au build (markdown-it + markdown-it-dsfr +
+  markdown-it-anchor pour les `id` de titres) : **un seul pipeline de rendu**.
+- Limitation héritée de markdown-it-container : pas de conteneur de même
+  marqueur imbriqué (`???` dans `???`, `:::` dans `:::`).
+- `content/content.11tydata.js` calcule le `permalink` (racine, monolingue).
 
 ### Filet de sécurité — `scripts/check-build.mjs`
 
-Lancé en CI après le build (`.github/workflows/{test,deploy}.yml`) :
-
-1. **Lint des sources** — toute page `content/**` dont le corps porte le marqueur
-   DOIT déclarer `templateEngineOverride: false`. Sinon Eleventy ferait repasser
-   son HTML pré-compilé par Nunjucks + markdown-it.
-2. **Scan de `_site/`** — aucun fichier HTML ne doit encore contenir le marqueur.
+Lancé en CI après le build (`.github/workflows/{test,deploy}.yml`) : aucun
+fichier `content/**` ni `_site/**` ne doit contenir l'ancien marqueur
+`<!--dsfr-editor:source` (si c'est le cas, lancer
+`node scripts/migrate-dsfr-editor-source-to-markdown.mjs`).
 
 ## Build & déploiement
 
@@ -129,13 +107,13 @@ admin-src/  --(Vite: npm run admin:build)-->  public/admin/{index.html,assets/}
 - `public/admin/index.html` + `public/admin/assets/` sont **gitignorés**
   (générés à chaque build, y compris en CI).
 - Config Vite : `admin-src/vite.config.ts` (`root: admin-src/`, `base: "./"`,
-  `dedupe: ["react", "react-dom"]`, sortie `public/admin/`).
+  sortie `public/admin/`).
 
 ## Auth
 
 Le worker Cloudflare [`sveltia-cms-auth-rdvsp`](https://github.com/botadrien/sveltia-cms-auth-rdvsp)
 est le chemin **officiellement supporté** par Sveltia (« Sveltia CMS
-Authenticator ») — `backend.base_url` dans `admin-src/main.tsx`. Mise en place :
+Authenticator ») — `backend.base_url` dans `admin-src/main.ts`. Mise en place :
 [`cms-auth-github-app.md`](cms-auth-github-app.md).
 
 **Contrainte :** pour un commit direct, le compte GitHub connecté doit avoir un
@@ -147,11 +125,11 @@ les comptes sans accès write — non activé ici (`publish_mode` simple).
 
 ### Poids du bundle
 
-`/admin` charge ~1,25 Mo gz pour le chunk principal (`index.js` ≈ 4,0 Mo min),
-plus des chunks lazy (shiki, svgo, pdfjs, leaflet, polices, wasm…). Decap faisait
-~1,9 Mo gz + chunk `native` Slate/CodeMirror 83 Ko gz. Le gain vient de Sveltia
-(Svelte, bundle < 500 Ko brotli) et de l'absence de widget markdown lourd chargé
-d'office. ADR `0003` pour le détail.
+`/admin` charge ~0,87 Mo gz pour le chunk principal (≈ 2,7 Mo min), plus des
+chunks lazy (shiki, svgo, pdfjs, polices…). C'était ~1,25 Mo gz avec le field
+type BlockNote (ADR 0003) et ~1,9 Mo gz + 83 Ko avec Decap. Le gain vient de
+Sveltia (Svelte) et de la suppression de BlockNote/React du bundle admin
+(ADR 0004).
 
 ### Historique : contournement npm Decap (supprimé le 2026-12-08)
 
@@ -161,6 +139,13 @@ qui était en place : `overrides` sur 5 paquets + `.npmrc legacy-peer-deps=true`
 + `decap-server@3.11.0` en dev. **Tout a été retiré avec la bascule Sveltia**
 (ADR 0003) : plus de `overrides`, plus de `.npmrc`, plus de proxy de dev.
 
+### `packages/dsfr-editor` (hors bundle, conservé pour l'upstream)
+
+La bibliothèque BlockNote vendorée (`packages/dsfr-editor/`, cf.
+[`vendoring-dsfr-editor.md`](vendoring-dsfr-editor.md)) **n'est plus dans le
+bundle admin** depuis l'ADR 0004, mais reste dans le dépôt pour la PR upstream
+prévue vers [`botadrientronics/dsfr-editor`](https://github.com/botadrientronics/dsfr-editor).
+
 ### `node_modules` : host vs VM
 
 `node_modules` contient des binaires natifs spécifiques à la plateforme
@@ -169,12 +154,13 @@ tantôt depuis macOS, tantôt depuis une VM Linux, sur le **même** `node_module
 (erreur « esbuild … another platform »). Choisir un environnement.
 `package-lock.json` reste portable.
 
-### Pertes de conversion connues (pages migrées)
+### Changements de rendu connus après la migration markdown (ADR 0004)
 
-- corps multi-paragraphes dans une alerte / un encadré → aplati inline ;
-- `<img width>` → largeur perdue ;
-- `:::` imbriqués dans un accordéon → non convertis (rendus en texte littéral) ;
-- `faq` : 3 fragments HTML tombés en bloc `code`.
+- les titres gagnent un lien d'ancre `#` (markdown-it-anchor), comme la home ;
+- les accordéons isolés ne sont plus enveloppés dans `fr-accordions-group`
+  (espacement reproduit en CSS, `dsfr-content.css`) ;
+- les syntaxes `:::` tapées littéralement dans l'ancien éditeur (affichées en
+  texte brut) sont désormais rendues en vrais composants DSFR.
 
 ## Dev local
 
@@ -187,7 +173,9 @@ Dans l'UI : « **Work with Local Repository** » — Sveltia n'a pas de
 (**navigateur Chromium** seulement) et édite directement le clone local.
 Sans serveur de dev, `npm start` sert le dernier bundle admin généré.
 
-## Modifier un bloc / l'éditeur
+## Ajouter / modifier un composant DSFR
 
-Tout est dans `packages/dsfr-editor/` (couche 1). Procédure de synchro avec
-l'upstream + liste des modifications locales : [`vendoring-dsfr-editor.md`](vendoring-dsfr-editor.md).
+Tout est dans `admin-src/editor-components.ts` : définition du composant
+(`fields`, `pattern`, `fromBlock`, `toBlock`) + tests d'aller-retour et de
+rendu markdown-it dans `admin-src/editor-components.test.ts`. La syntaxe émise
+doit rester celle de `packages/markdown-it-dsfr` (rendu au build).

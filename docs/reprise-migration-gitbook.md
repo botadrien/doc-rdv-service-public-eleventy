@@ -40,7 +40,7 @@ la recréer ou installer Node à la main (`curl -fsSL https://deb.nodesource.com
 | Scaffold | Gabarit `codegouvfr/eleventy-dsfr` importé puis **réduit au français, servi à la racine** (pas de `/fr/`). Retirés : blog, calendrier, flux RSS/Atom, pagination, mécanique bilingue. Conservés : DSFR, navigation, recherche Pagefind, sitemap, 404. |
 | i18n | `EleventyI18nPlugin` gardé **uniquement** pour peupler `page.lang`. Les filtres `i18n` / `locale_url` / `filterCollectionLang` sont des **shims neutres** dans `eleventy.config.js` (chaînes FR depuis `_data/i18n/fr/index.js`). |
 | Déploiement | `.github/workflows/deploy.yml` : `npm ci` → `npm run build-ghpages` (build `--pathprefix=/doc-rdv-service-public-eleventy/` + Pagefind) → GitHub Pages. Source Pages = « GitHub Actions ». 4 runs verts. |
-| CMS | **Remplacé** (sept. 2026, coquille Sveltia → Decap ; déc. 2026, coquille Decap → Sveltia) : **Sveltia CMS + field type `dsfr-editor`** (WYSIWYG). Voir [`cms-architecture.md`](cms-architecture.md), [`adr/0001`](adr/0001-remplacer-editeur-cms-par-decap-dsfr-editor.md) et [`adr/0003`](adr/0003-sveltia-plutot-que-decap.md). |
+| CMS | **Remplacé** (sept. 2026, coquille Sveltia → Decap ; déc. 2026, coquille Decap → Sveltia) : **Sveltia CMS, widget richtext natif** (WYSIWYG Lexical plein écran) + composants DSFR `registerEditorComponent`, stockage **markdown pur** (`???` / `:::`). Voir [`cms-architecture.md`](cms-architecture.md), ADR [`0003`](adr/0003-sveltia-plutot-que-decap.md) et [`0004`](adr/0004-richtext-natif-composants-md.md). |
 | Contenu | 20 pages + accueil migrées depuis `rdv-solidarites/rdv-service-public-gitbook`. Arbo : `content/<section>/<page>/index.md`. 6 sections (stubs `content/<section>.md`, `permalink: false`) + Accueil + Contact. Nav identique à `SUMMARY.md`. |
 | Images | 18 fichiers dans `content/<page>/assets/`, copiés via la règle passthrough `content/**/assets/*` (ajoutée dans `eleventy.config.js`). |
 | Convertisseur | `scripts/migrate/convert.mjs` — **idempotent**, relançable. Voir `scripts/migrate/README.md`. |
@@ -58,14 +58,14 @@ content/index.md                accueil (héro + grilles de tuiles)
 content/<section>.md            stubs de navigation
 content/<section>/<page>/index.md + assets/
 content/{legal,personal-data,accessibility,contact}/index.md   pages hors migration
-admin-src/                             bundle CMS (Sveltia + dsfr-editor) — voir cms-architecture.md
+admin-src/                             bundle CMS (Sveltia + composants DSFR natifs) — voir cms-architecture.md
 .github/workflows/deploy.yml
 scripts/migrate/convert.mjs + README.md
 ```
 
 ## À faire (par ordre de priorité suggéré)
 
-1. **CMS** : la surface d'édition a été remplacée (Sveltia + `dsfr-editor`). Reste
+1. **CMS** : la surface d'édition a été remplacée (Sveltia richtext natif, ADR 0004). Reste
    côté auth : passer l'OAuth App en **GitHub App** limitée à ce dépôt —
    procédure dans [`cms-auth-github-app.md`](cms-auth-github-app.md).
 2. **Matomo** : renseigner `_data/metadata.js` → `matomo: { url, siteId }` (récupérer
@@ -89,8 +89,8 @@ scripts/migrate/convert.mjs + README.md
    - créer `public/CNAME` contenant `aide.rdv-service-public.fr` ;
    - retirer `--pathprefix=/doc-rdv-service-public-eleventy/` de `package.json`
      (`build-ghpages`) et du workflow ;
-   - mettre à jour `_data/metadata.js` → `url` (la config Decap est inline dans
-     `admin-src/main.tsx` : vérifier `backend.base_url` / `ALLOWED_DOMAINS` du worker) ;
+   - mettre à jour `_data/metadata.js` → `url` (la config Sveltia est inline dans
+     `admin-src/main.ts` : vérifier `backend.base_url` / `ALLOWED_DOMAINS` du worker) ;
    - DNS : `aide` → `CNAME` vers `botadrien.github.io` ; activer « Enforce HTTPS » ;
    - prévoir les redirections des anciennes URL (mêmes chemins, sauf
      `guide-des-etapes` → `etape-par-etape`, déjà géré) ;
@@ -103,8 +103,8 @@ scripts/migrate/convert.mjs + README.md
 
 - Un fichier `.njk` **n'est pas** rendu en markdown → l'accueil est un `.md`
   (`content/index.md`) pour que `##`/`:::` fonctionnent tout en gardant
-  `{{ component() }}`. (Les pages éditées avec `dsfr-editor` contournent ça avec
-  `templateEngineOverride: false` — cf. `cms-architecture.md`.)
+  `{{ component() }}`. (Plus de `templateEngineOverride` depuis l'ADR 0004 :
+  toutes les pages sont du markdown rendu normalement — cf. `cms-architecture.md`.)
 - Les images en markdown `![](./assets/…)` sont servies telles quelles via
   `addPassthroughCopy("content/**/assets/*")` (le plugin `eleventy-img` a été
   retiré au nettoyage de sept. 2026 — il n'était branché sur rien).

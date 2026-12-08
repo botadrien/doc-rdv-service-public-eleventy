@@ -3,8 +3,13 @@
 `packages/dsfr-editor/` est une copie de
 [`botadrientronics/dsfr-editor`](https://github.com/botadrientronics/dsfr-editor)
 intégrée en **`git subtree`**. On consomme la **source TS directement**
-(`package.json` `exports` → `src/index.ts`, pas de `dist/`) ; le bundle admin
-Vite la compile.
+(`package.json` `exports` → `src/index.ts`, pas de `dist/`).
+
+> **Depuis l'ADR 0004 (2026-12-08), ce paquet n'est plus importé par le bundle
+> admin** (`admin-src/` n'importe plus `dsfr-editor` : l'édition du corps passe
+> par le widget richtext natif de Sveltia + `registerEditorComponent`, stockage
+> markdown). Il reste dans le dépôt uniquement pour la **PR upstream** prévue
+> vers `botadrientronics/dsfr-editor`.
 
 ## Pourquoi subtree (et pas submodule / dépendance git)
 

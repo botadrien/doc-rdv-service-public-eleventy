@@ -5,6 +5,10 @@
 > (« Decap CMS consommé en paquet npm »). La décision « pas de fork » de
 > [`0002`](0002-ne-pas-forker-decap.md) reste valable : on ne forke pas Sveltia
 > non plus.
+>
+> **Remplacé pour l'édition du corps par [`0004`](0004-richtext-natif-composants-md.md)**
+> (8 déc. 2026) : le field type custom `dsfr-editor` est abandonné au profit du
+> widget richtext natif de Sveltia + `registerEditorComponent`, stockage markdown.
 
 ## Contexte
 

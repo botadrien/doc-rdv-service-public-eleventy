@@ -2,37 +2,36 @@
  * Point d'entrée du bundle admin.
  *
  * Coquille : Sveltia CMS (npm `@sveltia/cms`). Import module -> init manuelle :
- *   import CMS from "@sveltia/cms" -> CMS.registerFieldType(...) PUIS CMS.init({ config })
+ *   import CMS from "@sveltia/cms" -> CMS.registerEditorComponent(...) PUIS
+ *   CMS.init({ config })
+ *
+ * Édition du corps : le widget `markdown` de Sveltia est un éditeur **richtext
+ * (Lexical) WYSIWYG** — avec `editor: { preview: false, second_pane: false }`
+ * il occupe tout l'écran (pas de volet d'aperçu, pas de panneau partagé). Le
+ * mode « raw » (source markdown) reste disponible via le sélecteur de mode.
+ * Les composants DSFR (accordéon, encadré, alerte, mise en relief, citation)
+ * sont enregistrés via `CMS.registerEditorComponent` (voir editor-components.ts) :
+ * ils s'éditent en boîte de champs dépliable dans l'éditeur et sont stockés en
+ * **markdown lisible** (conteneurs `???` / `:::` rendus au build par Eleventy
+ * via `packages/markdown-it-dsfr`) — aucun HTML précompilé, aucun JSON embarqué.
  *
  * Backend : `github` (auth « Sign in with GitHub » via le worker Cloudflare
- * sveltia-cms-auth, `base_url` — chemin officiellement supporté par Svoltia).
- * Dev local : PAS de proxy (`local_backend` n'existe pas dans Sveltia) — utiliser
- * le mode « local repository » de Sveltia (File System Access, navigateur Chromium)
- * en servant ce bundle, ex. `npm run admin:dev` puis http://localhost:5173/.
+ * sveltia-cms-auth, `base_url` — chemin officiellement supporté par Sveltia).
+ * Dev local : PAS de proxy — utiliser le mode « local repository » de Sveltia
+ * (File System Access, navigateur Chromium) en servant ce bundle,
+ * ex. `npm run admin:dev` puis http://localhost:5173/.
  *
- * Les 6 sections de contenu sont éditées avec le field type `dsfr-editor`, SANS
- * volet d'aperçu (`editor: { preview: false, second_pane: false }` global) : l'éditeur
- * WYSIWYG DSFR tient lieu d'aperçu. La home et les pages générales (prose légale)
- * restent en widget `markdown` natif.
- *
- * Corps `dsfr-editor` = HTML pré-compilé : Eleventy ne doit ni Nunjucks ni
- * markdown-it. Le champ caché `templateEngineOverride: false` de `PAGE_FIELDS`
- * couvre les pages créées dans le CMS ; les pages migrées à la main portent déjà
- * la clé (cf. docs/cms-architecture.md).
- *
- * cf. docs/cms-architecture.md et docs/adr/0003-sveltia-plutot-que-decap.md
+ * cf. docs/cms-architecture.md et docs/adr/0004-richtext-natif-composants-md.md
  */
 import CMS from "@sveltia/cms";
-import { startReactDsfr } from "@codegouvfr/react-dsfr/spa";
-import "@codegouvfr/react-dsfr/dsfr/dsfr.min.css";
-import "@codegouvfr/react-dsfr/dsfr/utility/utility.min.css";
+// CSS DSFR dans l'admin : le contenu de l'éditeur Lexical hérite des styles
+// DSFR (titres, listes, conteneurs). Pas de JS react-dsfr (plus d'éditeur React).
+import "@gouvfr/dsfr/dist/dsfr.min.css";
+import "@gouvfr/dsfr/dist/utility/utility.min.css";
 
-import { DsfrEditorControl } from "./DsfrEditorWidget";
+import { registerDsfrEditorComponents } from "./editor-components";
 
-startReactDsfr({ defaultColorScheme: "light" });
-
-// Pas de composant d'aperçu : l'éditeur WYSIWYG DSFR tient lieu d'aperçu.
-CMS.registerFieldType("dsfr-editor", DsfrEditorControl);
+registerDsfrEditorComponents();
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -60,8 +59,6 @@ const PAGE_FIELDS = [
   { name: "title", label: "Titre", widget: "string" },
   { name: "description", label: "Sous-titre (chapô)", widget: "string", required: false },
   { name: "layout", label: "Gabarit", widget: "hidden", default: "layouts/page.njk" },
-  // Corps = HTML pré-compilé : Eleventy le sert verbatim (ni Nunjucks, ni markdown-it).
-  { name: "templateEngineOverride", label: "Traitement Eleventy", widget: "hidden", default: false },
   NAV_FIELD,
   {
     name: "showBreadcrumb",
@@ -77,14 +74,15 @@ const PAGE_FIELDS = [
     required: false,
   },
   { name: "draft", label: "Brouillon", widget: "boolean", required: false, default: false },
-  { name: "body", label: "Contenu", widget: "dsfr-editor" },
+  {
+    name: "body",
+    label: "Contenu",
+    widget: "markdown",
+    // Pas de composant imbriqué dans lui-même (le markdown ne représente pas
+    // `???` dans `???` — le pattern s'arrêterait à la première fermeture).
+    allow_nested_components: "exclude_self",
+  },
 ];
-
-const withBodyWidget = (widget: string) =>
-  PAGE_FIELDS
-    // `templateEngineOverride: false` ne concerne que le HTML pré-compilé de dsfr-editor.
-    .filter((f) => widget === "dsfr-editor" || f.name !== "templateEngineOverride")
-    .map((f) => (f.name === "body" ? { ...f, widget } : f));
 
 /** Une section = un dossier `content/<slug>/` de pages `<page>/index.md`. */
 const section = (name: string, label: string) => ({
@@ -100,11 +98,11 @@ const section = (name: string, label: string) => ({
 });
 
 /** Une page autonome = un fichier fixe. */
-const file = (name: string, label: string, path: string, bodyWidget = "dsfr-editor") => ({
+const file = (name: string, label: string, path: string) => ({
   name,
   label,
   file: path,
-  fields: withBodyWidget(bodyWidget),
+  fields: PAGE_FIELDS,
 });
 
 /** Stub de menu de section (`content/<slug>.md`, `permalink: false`). */
@@ -135,7 +133,7 @@ const config = {
     base_url: "https://sveltia-cms-auth-rdvsp.adrien-076.workers.dev",
   },
   load_config_file: false,
-  // Éditeur plein écran, sans volet d'aperçu : le WYSIWYG dsfr-editor est l'aperçu.
+  // Éditeur plein écran, sans volet d'aperçu : le WYSIWYG richtext est l'éditeur.
   editor: { preview: false, second_pane: false },
   // Médias globaux. NB : la co-localisation `media_folder: assets` par collection
   // faisait planter l'ancien proxy `decap-server` sur les pages sans dossier
@@ -153,8 +151,8 @@ const config = {
       name: "pages-generales",
       label: "Pages générales",
       files: [
-        // La home (`layout: home.njk`, héro + grilles de tuiles) reste éditée en
-        // Markdown pour l'instant — trop spécifique pour dsfr-editor.
+        // La home (`layout: home.njk`, héro + grilles de tuiles via les macros
+        // Nunjucks `{{ component("tile", …) }}`) reste en widget `markdown` natif.
         {
           name: "accueil",
           label: "Accueil",
@@ -172,14 +170,18 @@ const config = {
                 { name: "order", label: "Ordre", widget: "number", required: false, value_type: "int" },
               ],
             },
-            { name: "body", label: "Contenu", widget: "markdown" },
+            {
+              name: "body",
+              label: "Contenu",
+              widget: "markdown",
+              allow_nested_components: "exclude_self",
+            },
           ],
         },
-        // Prose légale simple -> widget markdown natif (comme la home).
-        file("accessibilite", "Déclaration d'accessibilité", "content/accessibility/index.md", "markdown"),
-        file("mentions-legales", "Mentions légales", "content/legal/index.md", "markdown"),
-        file("donnees-personnelles", "Données personnelles et cookies", "content/personal-data/index.md", "markdown"),
-        file("contact", "Nous contacter", "content/contact/index.md", "markdown"),
+        file("accessibilite", "Déclaration d'accessibilité", "content/accessibility/index.md"),
+        file("mentions-legales", "Mentions légales", "content/legal/index.md"),
+        file("donnees-personnelles", "Données personnelles et cookies", "content/personal-data/index.md"),
+        file("contact", "Nous contacter", "content/contact/index.md"),
       ],
     },
     {

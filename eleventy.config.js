@@ -6,7 +6,9 @@ const {EleventyHtmlBasePlugin} = require("@11ty/eleventy");
 const {EleventyI18nPlugin} = require("@11ty/eleventy");
 
 // Conteneurs Markdown DSFR — paquet local (packages/markdown-it-dsfr).
-// Ne sert plus qu'à la home (content/index.md), non migrée vers dsfr-editor.
+// Toutes les pages de contenu les utilisent (syntaxe `???` / `:::`, identique
+// au template officiel codegouvfr/eleventy-dsfr) ; l'éditeur Sveltia produit
+// exactement cette syntaxe (admin-src/editor-components.ts).
 const markdownItDsfr = require("markdown-it-dsfr");
 
 // Site monolingue (français). On garde les chaînes d'UI du template mais on
@@ -84,24 +86,13 @@ module.exports = function (eleventyConfig) {
         return items;
     });
 
-    // Conteneurs Markdown DSFR (packages/markdown-it-dsfr). À retirer une fois la
-    // home (content/index.md) migrée vers dsfr-editor : plus aucune page au
-    // format Markdown + `:::` / `????` à ce moment-là.
+    // Conteneurs Markdown DSFR (packages/markdown-it-dsfr) : rendus au build pour
+    // toutes les pages, y compris celles éditées dans le CMS Sveltia.
     eleventyConfig.amendLibrary("md", mdLib =>
         mdLib.use(markdownItDsfr, {slugify: eleventyConfig.getFilter("slugify")})
     );
 
-    // Pages éditées avec dsfr-editor : le corps du fichier porte, en tête, la
-    // source BlockNote dans un commentaire `<!--dsfr-editor:source … -->`. Elle
-    // sert à rouvrir la page dans l'éditeur ; on la retire du HTML publié.
-    eleventyConfig.addTransform("strip-dsfr-editor-source", (content, outputPath) => {
-        if (typeof outputPath === "string" && outputPath.endsWith(".html")) {
-            return content.replace(/\s*<!--dsfr-editor:source[\s\S]*?-->\s*/g, "\n");
-        }
-        return content;
-    });
-
-    // Le bundle admin (Decap + dsfr-editor) est construit hors Eleventy par Vite
+    // Le bundle admin (Sveltia CMS) est construit hors Eleventy par Vite
     // (`npm run admin:build`, branché en `prebuild` / `prebuild-ghpages`) et
     // atterrit dans `public/admin/` -> copié dans `_site/admin/` par le
     // passthrough. En dev, lancer `npm run admin:dev` en parallèle.

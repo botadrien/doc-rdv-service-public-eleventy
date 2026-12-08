@@ -3,8 +3,22 @@
  *
  * À charger APRÈS `dsfr.min.css` (utilise ses variables : `--background-action-
  * high-blue-france`, `--border-default-grey`, `--text-inverted-blue-france`).
- * Les alertes / accordéons / mises en avant / citations sont déjà stylés par le
- * DSFR — rien à ajouter pour eux. */
+ * Les alertes / mises en avant / citations sont déjà stylées par le DSFR —
+ * rien à ajouter pour elles. */
+
+/* ------------------------------------------------------------------ *
+ *  Accordéons isolés (`???` hors `????accordionsgroup`)               *
+ * ------------------------------------------------------------------ */
+/* L'éditeur CMS émet des accordéons seuls (un composant = une section `???`) ;
+ * le DSFR n'espace que les accordéons à l'intérieur d'un `fr-accordions-group`,
+ * donc on reproduit cet espacement pour les accordéons adjacents hors groupe. */
+.fr-accordions-group .fr-accordion {
+    margin-bottom: 0;
+}
+
+.fr-accordion {
+    margin-bottom: 1rem;
+}
 
 /* ------------------------------------------------------------------ *
  *  Étapes verticales numérotées (`::::steps` / `:::step`)            *

@@ -10,9 +10,9 @@ module.exports = {
             return `/${this.slugify(data.slugOverride)}/`;
         }
     }
-    // NB : les pages éditées avec dsfr-editor portent `templateEngineOverride: false`
-    // dans leur frontmatter (champ caché de la config Decap, cf. admin-src/main.tsx)
-    // — corps HTML servi verbatim, ni Nunjucks ni markdown-it.
-    // Ne PAS calculer cette clé ici : en Eleventy 2.x une fonction eleventyComputed
-    // pose toujours la clé, et la home (non concernée) perdrait ses {{ component() }}.
+    // NB : plus de `templateEngineOverride` depuis l'ADR 0004 — toutes les pages
+    // sont du markdown (conteneurs `:::` rendus par markdown-it-dsfr) ; la home
+    // garde ses macros `{{ component() }}` via markdownTemplateEngine: "njk".
+    // Ne PAS poser de clé ici en eleventyComputed : en Eleventy 2.x une fonction
+    // pose toujours la clé.
 };

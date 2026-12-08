@@ -1,15 +1,13 @@
 /*
- * Filet de sécurité autour du format dsfr-editor (corps = source JSON + HTML pré-compilé).
+ * Filet de sécurité autour du format de stockage markdown des pages.
  *
- *   1. Lint des sources — toute page `content/**` dont le corps porte le marqueur
- *      `<!--dsfr-editor:source` DOIT déclarer `templateEngineOverride: false` au
- *      frontmatter. Sinon Eleventy ferait repasser le HTML pré-compilé par
- *      Nunjucks + markdown-it (exécution des `{{ }}` littéraux, `:::` transformés
- *      en alertes…). C'est le bug qu'une page créée dans le CMS sans le champ
- *      caché déclencherait.
- *   2. Scan de la sortie — aucun fichier HTML de `_site/` ne doit encore contenir
- *      le marqueur : le transform `strip-dsfr-editor-source` (eleventy.config.js)
- *      doit l'avoir retiré.
+ *   1. Lint des sources — aucun fichier `content/**` ne doit plus contenir
+ *      l'ancien marqueur `<!--dsfr-editor:source` (format JSON BlockNote + HTML
+ *      pré-compilé, abandonné dans l'ADR 0004) : si c'est le cas, lancer
+ *      `node scripts/migrate-dsfr-editor-source-to-markdown.mjs`.
+ *   2. Scan de la sortie — aucun fichier HTML de `_site/` ne doit contenir le
+ *      marqueur non plus (Eleventy rend le markdown, il n'y a plus rien à
+ *      retirer au build).
  *
  * Lancé en CI après le build (`.github/workflows/{test,deploy}.yml`).
  * Utilisable sans `_site/` : l'étape 2 est simplement ignorée.
@@ -31,13 +29,10 @@ const errors = [];
 
 // 1. Lint des sources
 for (const file of walk("content", ".md")) {
-  const src = readFileSync(file, "utf8");
-  if (!src.includes(MARKER)) continue;
-  const fmEnd = src.startsWith("---\n") ? src.indexOf("\n---", 4) : -1;
-  const frontmatter = fmEnd === -1 ? "" : src.slice(4, fmEnd);
-  if (!/^templateEngineOverride:\s*false\s*$/m.test(frontmatter)) {
+  if (readFileSync(file, "utf8").includes(MARKER)) {
     errors.push(
-      `${file} — corps dsfr-editor sans « templateEngineOverride: false » au frontmatter`,
+      `${file} — ancien format dsfr-editor:source détecté, lancer ` +
+        "`node scripts/migrate-dsfr-editor-source-to-markdown.mjs`",
     );
   }
 }
@@ -45,7 +40,7 @@ for (const file of walk("content", ".md")) {
 // 2. Scan de la sortie
 for (const file of walk("_site", ".html")) {
   if (readFileSync(file, "utf8").includes(MARKER)) {
-    errors.push(`${file} — marqueur source non retiré (transform strip-dsfr-editor-source)`);
+    errors.push(`${file} — marqueur dsfr-editor:source encore présent dans la sortie`);
   }
 }
 
