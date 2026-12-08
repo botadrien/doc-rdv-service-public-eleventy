@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
 /*
- * Bundle admin : coquille Decap CMS + widget dsfr-editor.
+ * Bundle admin : coquille Sveltia CMS + field type dsfr-editor.
  * `npm run admin:dev`   -> serveur Vite sur http://localhost:5173/
  * `npm run admin:build` -> public/admin/ (branché en prebuild / prebuild-ghpages)
  *

@@ -10,18 +10,17 @@ choisis, et le jeton *user-to-server* qu'elle délivre = (dépôts installés) �
 (droits de l'utilisateur) ∩ (permissions de l'App).
 
 Le worker Cloudflare [`sveltia-cms-auth-rdvsp`](https://github.com/botadrien/sveltia-cms-auth-rdvsp)
-(hérité de Sveltia, gardé pour Decap — le flux OAuth Netlify est le même)
-fonctionne **sans modification de code** avec une GitHub App — à une condition :
-**désactiver l'expiration des jetons utilisateur** (le worker ne gère pas le
-`refresh_token`).
+(« Sveltia CMS Authenticator » — c'est le chemin d'auth **officiel** de Sveltia,
+branché via `backend.base_url`) fonctionne **sans modification de code** avec une
+GitHub App — à une condition : **désactiver l'expiration des jetons utilisateur**
+(le worker ne gère pas le `refresh_token`).
 
-> ⚠️ **Decap exige un accès *write*.** `decap-cms-backend-github` fait
-> `GET /repos/{owner}/{repo}` et vérifie `permissions.push` ; il n'y a aucun
-> contournement par config. Le compte connecté doit être **propriétaire** du
-> dépôt, ou **collaborateur avec accès write** *et* avoir l'App installée. Sinon :
-> « Your GitHub user account does not have access to this repo. »
+> ⚠️ **Accès *write* requis pour un commit direct.** Le compte connecté doit être
+> **propriétaire** du dépôt, ou **collaborateur avec accès write** *et* avoir l'App
+> installée. Sinon : « … does not have access to this repo. »
 > (Permission `Contents: Read and write` de l'App — étape 1 — + rôle write du
-> compte : les deux sont nécessaires.)
+> compte : les deux sont nécessaires. C'était la contrainte de Decap ; Sveltia la
+> partage pour les commits directs — alternative : open authoring fork + PR.)
 
 ## Valeurs de référence
 
@@ -85,7 +84,7 @@ Dashboard Cloudflare → Workers & Pages → `sveltia-cms-auth-rdvsp` → **Sett
 
 ## 4. Le CMS
 
-Il n'y a plus de `config.yml` : la config Decap est **inline** dans
+Il n'y a plus de `config.yml` : la config Sveltia est **inline** dans
 `admin-src/main.tsx` (`backend: { name: "github", repo, branch, base_url }`).
 `base_url` pointe déjà sur le worker ; pas de `auth_scope` (ignoré par une GitHub
 App). Rien à changer côté code.
@@ -104,11 +103,11 @@ se reconnecter.
 
 ## Limites connues
 
-- Flux OAuth Netlify **non spécifique** à un CMS : les endpoints sont les mêmes
-  pour Sveltia et Decap ; le worker relaie le jeton « sans header de scope »
-  (comme un fine-grained PAT). Testé OK avec Decap 3.16.
-- **Dev local** : `npm run admin:dev` + `npx -y decap-server@3.11.0` (le
-  `local_backend` court-circuite l'OAuth ; pas besoin d'ajouter `localhost` à
-  `ALLOWED_DOMAINS`).
+- Le worker relaie le jeton « sans header de scope » (comme un fine-grained PAT).
+  Testé OK avec Sveltia 5.6 (écran de login « Sign In with GitHub » rendu sans
+  erreur, smoke test Playwright 2026-12-08).
+- **Dev local** : `npm run admin:dev` puis « Work with Local Repository » dans
+  l'UI (File System Access, Chromium) — aucun proxy, `localhost` n'a pas besoin
+  d'être dans `ALLOWED_DOMAINS`.
 - Si un jour on veut révoquer l'accès en masse : désinstaller l'App du dépôt
   invalide tous les jetons d'un coup.

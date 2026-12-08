@@ -7,8 +7,8 @@ Framework-agnostique : Eleventy, Astro, VitePress, Nuxt Content, markdown-it nu.
 > **Statut : interne, non publié.** Extrait du dépôt
 > `doc-rdv-service-public-eleventy` (cf.
 > [`docs/mutualisation-outils-dsfr.md`](../../docs/mutualisation-outils-dsfr.md)).
-> Consommé en local via npm workspaces. Depuis la bascule vers Decap +
-> `dsfr-editor`, ce plugin ne rend plus le corps des pages éditées (seule la home
+> Consommé en local via npm workspaces. Depuis la bascule vers `dsfr-editor`,
+> ce plugin ne rend plus le corps des pages éditées (seule la home
 > non migrée l'utilise encore).
 
 ## Utilisation

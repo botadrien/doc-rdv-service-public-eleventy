@@ -22,7 +22,7 @@ Rien n'est aujourd'hui spécifique à RDVSP : les conteneurs et blocs sont gén�
 - Conteneurs : `:::info|success|warning|error`, `:::callout`, `:::highlight`,
   `:::quote`, `????accordionsgroup` / `???`, `::::steps`, `::::tiles`, + ancres de
   titres et `<table class="fr-table">`. Tests : `packages/markdown-it-dsfr/test/`.
-- **Depuis la bascule Decap/dsfr-editor**, ce plugin n'est **plus câblé sur le
+- **Depuis la bascule dsfr-editor**, ce plugin n'est **plus câblé sur le
   rendu du corps de page** : seule la home (`content/index.md`, non migrée) le
   déclenche encore via `amendLibrary("md", …)` dans `eleventy.config.js`. Une
   fois la home migrée, `amendLibrary` disparaît et `markdown-it-dsfr` devient un

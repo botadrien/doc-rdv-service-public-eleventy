@@ -23,23 +23,25 @@ npm test           # markdown-it-dsfr + aller-retour de sérialisation dsfr-edit
 
 Le site est **monolingue (français)** et servi à la racine (pas de préfixe `/fr/`).
 
-## Édition du contenu (Decap CMS + dsfr-editor)
+## Édition du contenu (Sveltia CMS + dsfr-editor)
 
-Interface d'édition : `/admin/` — coquille **Decap CMS** dans laquelle est monté
-**`dsfr-editor`** (éditeur WYSIWYG BlockNote/DSFR). Pas de volet d'aperçu :
-l'éditeur colle au rendu final. Le bundle est construit par Vite depuis
-[`admin-src/`](admin-src/).
+Interface d'édition : `/admin/` — coquille **Sveltia CMS** (`@sveltia/cms`, ADR
+[`0003`](docs/adr/0003-sveltia-plutot-que-decap.md)) dans laquelle est enregistré
+le field type **`dsfr-editor`** (éditeur WYSIWYG BlockNote/DSFR). Pas de volet
+d'aperçu (`editor: { preview: false, second_pane: false }`) : l'éditeur colle au
+rendu final. Le bundle est construit par Vite depuis [`admin-src/`](admin-src/).
 
 Architecture et format de stockage : [`docs/cms-architecture.md`](docs/cms-architecture.md).
 
 - **En local** :
   ```bash
   npm run admin:dev            # Vite, http://localhost:5173
-  npx -y decap-server@3.11.0   # 2e terminal — proxy FS local :8081
   ```
-  puis « Se connecter » dans l'UI.
+  puis « Work with Local Repository » dans l'UI (File System Access — navigateur
+  Chromium ; aucun proxy à lancer).
 - **En production** : **« Sign in with GitHub »**, via le worker Cloudflare
-  [`sveltia-cms-auth-rdvsp`](https://github.com/botadrien/sveltia-cms-auth-rdvsp).
+  [`sveltia-cms-auth-rdvsp`](https://github.com/botadrien/sveltia-cms-auth-rdvsp)
+  (chemin « Sveltia CMS Authenticator », supporté nativement via `base_url`).
   Le compte doit avoir un **accès write** au dépôt. Mise en place (GitHub App
   limitée à ce dépôt) : [`docs/cms-auth-github-app.md`](docs/cms-auth-github-app.md).
 
@@ -66,9 +68,10 @@ Build avec `--pathprefix=/doc-rdv-service-public-eleventy/` (sous-chemin GitHub 
 - [ ] auth CMS : passer d'une OAuth App à une **GitHub App** limitée à ce dépôt
       — procédure dans [`docs/cms-auth-github-app.md`](docs/cms-auth-github-app.md)
       (étapes GitHub + Cloudflare à exécuter à la main ; le code est prêt)
-- [ ] retirer le contournement npm Decap (`overrides` + `.npmrc legacy-peer-deps`)
-      quand l'upstream republie les paquets `catalog:` — cf.
-      [`docs/cms-architecture.md`](docs/cms-architecture.md)
+- [x] coquille CMS : Decap → **Sveltia CMS** (ADR
+      [`0003`](docs/adr/0003-sveltia-plutot-que-decap.md), 8 déc. 2026) — le
+      contournement npm Decap (`overrides` + `legacy-peer-deps` + `decap-server`)
+      est supprimé
 - [ ] PR upstream à [`dsfr-editor`](https://github.com/botadrientronics/dsfr-editor)
       (fixes `cleanup()`, option `headingIds`) — cf.
       [`docs/vendoring-dsfr-editor.md`](docs/vendoring-dsfr-editor.md)

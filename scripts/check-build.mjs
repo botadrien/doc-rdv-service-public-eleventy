@@ -5,7 +5,7 @@
  *      `<!--dsfr-editor:source` DOIT déclarer `templateEngineOverride: false` au
  *      frontmatter. Sinon Eleventy ferait repasser le HTML pré-compilé par
  *      Nunjucks + markdown-it (exécution des `{{ }}` littéraux, `:::` transformés
- *      en alertes…). C'est le bug qu'une page créée dans Decap sans le champ
+ *      en alertes…). C'est le bug qu'une page créée dans le CMS sans le champ
  *      caché déclencherait.
  *   2. Scan de la sortie — aucun fichier HTML de `_site/` ne doit encore contenir
  *      le marqueur : le transform `strip-dsfr-editor-source` (eleventy.config.js)

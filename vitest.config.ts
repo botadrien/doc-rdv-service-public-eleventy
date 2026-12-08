@@ -6,6 +6,6 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "happy-dom",
-    include: ["packages/dsfr-editor/**/*.test.ts", "admin-src/**/*.test.ts"],
+    include: ["packages/dsfr-editor/**/*.test.ts", "admin-src/**/*.test.{ts,tsx}"],
   },
 });

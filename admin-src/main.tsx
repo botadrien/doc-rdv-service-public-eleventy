@@ -1,26 +1,28 @@
 /*
  * Point d'entrée du bundle admin.
  *
- *   window.CMS_MANUAL_INIT = true   (posé dans index.html)
- *   -> registerWidget(...) PUIS CMS.init(...)
+ * Coquille : Sveltia CMS (npm `@sveltia/cms`). Import module -> init manuelle :
+ *   import CMS from "@sveltia/cms" -> CMS.registerFieldType(...) PUIS CMS.init({ config })
  *
- * Backend : `github` (auth via le worker Cloudflare, `base_url`) + `local_backend`
- * pour le dev. Le proxy FS local se lance avec :
+ * Backend : `github` (auth « Sign in with GitHub » via le worker Cloudflare
+ * sveltia-cms-auth, `base_url` — chemin officiellement supporté par Svoltia).
+ * Dev local : PAS de proxy (`local_backend` n'existe pas dans Sveltia) — utiliser
+ * le mode « local repository » de Sveltia (File System Access, navigateur Chromium)
+ * en servant ce bundle, ex. `npm run admin:dev` puis http://localhost:5173/.
  *
- *   npx -y decap-server@3.11.0     (:8081 — le 3.11.1 est cassé, cf. docs/cms-architecture.md)
- *
- * Les 6 sections de contenu sont éditées avec le widget `dsfr-editor`, SANS volet
- * d'aperçu. La home et les pages générales (prose légale) restent en widget
- * `markdown` natif.
+ * Les 6 sections de contenu sont éditées avec le field type `dsfr-editor`, SANS
+ * volet d'aperçu (`editor: { preview: false, second_pane: false }` global) : l'éditeur
+ * WYSIWYG DSFR tient lieu d'aperçu. La home et les pages générales (prose légale)
+ * restent en widget `markdown` natif.
  *
  * Corps `dsfr-editor` = HTML pré-compilé : Eleventy ne doit ni Nunjucks ni
  * markdown-it. Le champ caché `templateEngineOverride: false` de `PAGE_FIELDS`
- * couvre les pages créées dans Decap ; les pages migrées à la main portent déjà
+ * couvre les pages créées dans le CMS ; les pages migrées à la main portent déjà
  * la clé (cf. docs/cms-architecture.md).
  *
- * cf. docs/cms-architecture.md
+ * cf. docs/cms-architecture.md et docs/adr/0003-sveltia-plutot-que-decap.md
  */
-import CMS from "decap-cms-app";
+import CMS from "@sveltia/cms";
 import { startReactDsfr } from "@codegouvfr/react-dsfr/spa";
 import "@codegouvfr/react-dsfr/dsfr/dsfr.min.css";
 import "@codegouvfr/react-dsfr/dsfr/utility/utility.min.css";
@@ -30,7 +32,7 @@ import { DsfrEditorControl } from "./DsfrEditorWidget";
 startReactDsfr({ defaultColorScheme: "light" });
 
 // Pas de composant d'aperçu : l'éditeur WYSIWYG DSFR tient lieu d'aperçu.
-CMS.registerWidget("dsfr-editor", DsfrEditorControl);
+CMS.registerFieldType("dsfr-editor", DsfrEditorControl);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -94,7 +96,6 @@ const section = (name: string, label: string) => ({
   format: "frontmatter",
   create: true,
   path: "{{slug}}/index",
-  editor: { preview: false },
   fields: PAGE_FIELDS,
 });
 
@@ -130,17 +131,15 @@ const config = {
     name: "github",
     repo: "botadrien/doc-rdv-service-public-eleventy",
     branch: "main",
-    // Worker Cloudflare (flux OAuth compatible Netlify/Decap — le même que Sveltia).
-    // ⚠️ non testé avec Decap ; si le login échoue, déployer un OAuth provider Decap.
+    // Worker Cloudflare « Sveltia CMS Authenticator » (flux OAuth GitHub).
     base_url: "https://sveltia-cms-auth-rdvsp.adrien-076.workers.dev",
   },
-  local_backend: true,
   load_config_file: false,
-  locale: "fr",
+  // Éditeur plein écran, sans volet d'aperçu : le WYSIWYG dsfr-editor est l'aperçu.
+  editor: { preview: false, second_pane: false },
   // Médias globaux. NB : la co-localisation `media_folder: assets` par collection
-  // (comme l'ancien config.yml Sveltia) fait planter `decap-server` sur les
-  // pages sans dossier `assets/` (ENOENT -> 500) ; OK avec le backend github
-  // réel. À rebrancher à la bascule.
+  // faisait planter l'ancien proxy `decap-server` sur les pages sans dossier
+  // `assets/` ; à rebrancher si besoin avec le backend github réel.
   media_folder: "public/img/uploads",
   public_folder: "/img/uploads",
   collections: [
@@ -153,7 +152,6 @@ const config = {
     {
       name: "pages-generales",
       label: "Pages générales",
-      editor: { preview: false },
       files: [
         // La home (`layout: home.njk`, héro + grilles de tuiles) reste éditée en
         // Markdown pour l'instant — trop spécifique pour dsfr-editor.

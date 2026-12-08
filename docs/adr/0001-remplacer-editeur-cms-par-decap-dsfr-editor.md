@@ -1,6 +1,10 @@
 # ADR 0001 — Remplacer l'éditeur du CMS par dsfr-editor (coquille Decap)
 
 > **Statut : accepté et implémenté** (bascule `1920f80`, 2026-09-09).
+> **Mise à jour (2026-12-08)** : la coquille Decap choisie ici est remplacée par
+> **Sveltia CMS** — voir [`0003`](0003-sveltia-plutot-que-decap.md) (l'objection
+> « pas de composition npm » de la section « Pourquoi Decap et pas Sveltia »
+> est levée : `registerFieldType` avec composants React existe désormais).
 > Ce document est l'**évaluation initiale** (9 septembre 2026), conservée comme
 > décision d'architecture. Le plan de chantiers ci-dessous est **historique** :
 > il a été exécuté, avec ces écarts par rapport au texte d'origine —

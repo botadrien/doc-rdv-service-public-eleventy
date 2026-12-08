@@ -3,6 +3,10 @@
 > **Statut : accepté** (2026-09-09). Réexamen : voir le déclencheur en fin de document.
 > Prolonge [`0001`](0001-remplacer-editeur-cms-par-decap-dsfr-editor.md) (section « Fork ou pas ? »),
 > confirmé après le spike et la bascule.
+> **Mise à jour (2026-12-08)** : la coquille Decap est remplacée par **Sveltia CMS**
+> ([`0003`](0003-sveltia-plutot-que-decap.md)) — la décision « pas de fork » s'applique
+> telle quelle à Sveltia (on le consomme en dépendance npm, sans fork). Les § « poids du
+> bundle » et « contournement npm » ci-dessous sont historiques (résolus par la bascule).
 
 ## Décision
 
